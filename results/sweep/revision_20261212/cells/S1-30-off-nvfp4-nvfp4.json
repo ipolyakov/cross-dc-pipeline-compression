@@ -1,0 +1,87 @@
+{
+  "id": "S1-30-off-nvfp4-nvfp4",
+  "session": 1,
+  "delay_ms_per_host": 30,
+  "rate": "off",
+  "forward": "nvfp4",
+  "backward": "nvfp4",
+  "image": "old",
+  "windows_ms": [
+    4742.9,
+    4334.7,
+    4308.4,
+    4297.5,
+    4299.2,
+    4315.7,
+    4315.9,
+    4298.7,
+    4298.9,
+    4298.7,
+    4314.2,
+    4299.6,
+    4316.4,
+    4300.2,
+    4301.7,
+    4300.9,
+    4319.2,
+    4302.3,
+    4304.5,
+    4322.3
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc netem 1: root refcnt 129 limit 1000 delay 30ms"
+    ],
+    "rank1": [
+      "qdisc netem 1: root refcnt 385 limit 1000 delay 30ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "2e3814de51ccae177cccb3f4c8512d055f0ff002",
+    "rank1": "6486fd49aeaeea265ba38791eb18ca4190785751"
+  }
+}

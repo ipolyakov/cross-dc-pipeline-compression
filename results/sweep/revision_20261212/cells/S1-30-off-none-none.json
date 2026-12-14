@@ -1,0 +1,87 @@
+{
+  "id": "S1-30-off-none-none",
+  "session": 1,
+  "delay_ms_per_host": 30,
+  "rate": "off",
+  "forward": "none",
+  "backward": "none",
+  "image": "old",
+  "windows_ms": [
+    4779.5,
+    4343.7,
+    4307.7,
+    4308.3,
+    4309.8,
+    4324.6,
+    4325.4,
+    4309.5,
+    4311.4,
+    4310.6,
+    4313.7,
+    4313.1,
+    4330.1,
+    4313,
+    4312.3,
+    4311.9,
+    4330.6,
+    4313.7,
+    4312.1,
+    4330.9
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc netem 1: root refcnt 129 limit 1000 delay 30ms"
+    ],
+    "rank1": [
+      "qdisc netem 1: root refcnt 385 limit 1000 delay 30ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "02be93a4f6f2de87a18ceadd531f2a79d5ee4b58",
+    "rank1": "f09e82a5e7c495f8e34a1bae2c45eb55d8fb15ee"
+  }
+}

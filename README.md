@@ -1,86 +1,66 @@
-# Low-bit activation compression for pipeline-parallel LLM training across datacenters
+# Cross-datacenter pipeline compression
 
-Code, launch scripts and run logs for the paper "Low-Bit Activation Compression for
-Pipeline-Parallel LLM Training over Bandwidth-Constrained Cross-Datacenter Links"
-(I. Polyakov, A. Dukhanov).
+This repository contains the public reproducibility data and code.
+The original submission files and legacy results are retained. Revision data
+are stored separately under `revision_20261212` and the AWS December 6 session.
 
-The patch adds three codecs (FP8, INT8, NVFP4) to the pipeline point-to-point
-communication of Megatron-LM. They quantize the activations and activation gradients
-sent between pipeline stages. Everything inside a stage runs in the original precision.
+## Installation and launch
 
-## Contents
+The original launcher, Dockerfile and compression patch are retained at the
+root. `codec_revision/` contains the extended codec implementation (NVFP4
+stochastic rounding on the backward path, U8H and tensorwise INT8), its license,
+installer, container launcher, microbenchmark and CPU tensor-analysis code.
+These are source files, not a claim that the original launcher can be run
+unchanged for the new codec; configure datasets, device IDs, paths, network and
+credentials on your own hosts. The original training environment is not bundled.
+The container launcher expects this directory mounted at /pp in the extended
+SDP4Bit environment. The scripts in codec_revision do not bundle model weights
+or captured tensors.
 
-| Path | Purpose |
-|------|---------|
-| `pp_p2p_compression.patch` | codecs and their integration into Megatron-LM |
-| `Dockerfile` | training image |
-| `run_pp.sh` | launch on the two-host development cluster |
-| `run_pp_aws.sh` | launch on the cross-region AWS hosts |
-| `<LIMITER SCRIPT>` | bandwidth and delay limiter (`tc`) |
-| `bench_codec.py` | codec microbenchmark |
-| `analysis/` | scripts that recompute the tables from the logs |
-| `results/` | run logs and saved script output |
+## Reproduce revision results (CPU)
 
-## Setup
+From the repository root:
+```sh
+python3 analysis/revision_tables.py
+python3 analysis/wan_table.py
+```
+Both use Python standard-library statistics. The first creates
+`results/tables/revision_{sweep,sweep_runs,eval,seed_gaps,shape}.csv`.
+Use `--require-complete` for the final release; it rejects a missing latency
+sweep rather than fabricating values. The historical `analysis/paired_eval.py`
+and `analysis/sweep_tables.py --legacy` are retained for original submission
+tables.
 
-1. Check out the Megatron-LM fork (SDP4Bit code base): https://github.com/ByteDance-Seed/SDP4Bit , commit 25e219d.
-2. Apply the patch: `git apply pp_p2p_compression.patch`.
-3. Build the image: `docker build -t pp-compress .`
+| Evidence | Source directory | Method |
+|---|---|---|
+| Revised DEV timing, S1/S2 | results/sweep/revision_20261212/cells/ | 20 logged 10-step windows per run; median of last 15; arithmetic mean of two session medians; within-session range = 100*(max-min)/median |
+| Historical DEV timing | results/sweep/lat0_4070s, lat30_4070s, early_* | Original runs, retained separately; not pooled with revised S1/S2 |
+| New delayed NVFP4-SR and controls | same revision cells directory | 14 measured additional runs; no synthetic data |
+| Re-evaluation and three-seed gaps | results/reeval/revision_20261212/ | Final 640 logged evaluation iterations per split; paired differences by logged iteration; seed 2 FP8 rerun used for revised three-seed analysis |
+| AWS timing | results/aws/session_20261206/ | Six runs, last 15 windows, with baseline repeat |
+| Separate shape verification | results/shape_check/revision_20261212/ | Four asymmetric runs; forward/reverse iperf3 and ping measured separately from S1/S2; not concurrent with training |
+| Codec and captured-tensor aggregate diagnostics | results/microbench/revision_20261212/ | RTX 4070 Super microbenchmark and aggregate per-tensor statistics; not raw activation dumps |
 
-The runs used Ubuntu 22.04, Python 3.10, CUDA 12.8.0 and PyTorch 2.9.1 (cu128).
+The DEV revision includes 106 completed cells: 92 S1/S2 runs and 14 delayed
+new-image runs (10 NVFP4-SR and 4 NVFP4 controls). Netem delay 30 ms is egress delay on each host, not
+30 ms end-to-end RTT. The old reference summary includes original timings and
+two repeats; its three-run medians are not the revised mean of two repeats.
+The separate shape check is asymmetric and must not be used as contemporaneous
+iperf3 measurements of S1/S2.
 
-## Usage
-
-Two environment variables select the codec. All ranks must use the same values.
-
-| Variable | Values | Applies to |
-|----------|--------|------------|
-| `PP_P2P_COMPRESS` | `none`, `fp8`, `int8`, `nvfp4` | forward activations |
-| `PP_P2P_COMPRESS_GRAD` | same; default: the forward setting | backward activation gradients |
-
-The patch uses blocking point-to-point communication. With virtual pipeline stages,
-add `--no-overlap-p2p-communication`.
-
-Launch:
-
-- development cluster: `./run_pp.sh NAME ITERS CODEC`
-- cross-region: `./run_pp_aws.sh <ARGUMENTS>`
-
-## Recomputing the tables
-
-The scripts read the logs in `results/` and need no GPU. Run them from the repository
-root, for example `python3 analysis/paired_eval.py`. Their saved output is in
-`results/tables/`.
-
-| Table | Script | Logs |
-|-------|--------|------|
-| 3, 4 | `analysis/paired_eval.py` | `results/reeval/` |
-| 5, 6 | `analysis/sweep_tables.py` | `results/sweep/` |
-| 8 | `analysis/wan_table.py` | `results/aws/` |
-| 10 | `bench_codec.py` | `results/microbench/` |
-
-Notes:
-
-- Table 7 follows from Table 5: the step time minus the unthrottled step time of the
-  same codec.
-- `wan_table.py` prints the medians of the tuned-transport runs. The logs of the
-  default-transport runs are in `results/aws/` and use the same protocol (median of
-  the last 15 logging windows).
-- `results/sweep/early_lat0` and `early_lat30` are an earlier session of the sweeps,
-  without INT8.
+New logs are publication-safe extracts: measured timing windows, skipped/NaN
+counts, qdisc lines with hosts identified by rank, and exact EVAL_ITER values.
+Source Git blob hashes identify the original private evidence. They are not
+links to public raw logs. Evaluation rows are 640 recorded iterations per
+split, not 640 proven independent observations: the test split may be cycled.
+The iteration-based SE/CI columns are naive descriptive estimates; verify the
+sampling protocol before interpreting them as independent-sample uncertainty.
+Three-seed intervals use sample SD and Student t with two degrees of freedom.
 
 ## Not included
 
-- The preprocessed dataset (the source is the public OpenWebText corpus).
-- Checkpoints.
-- Training-loss curves. Figures 2 and 3 and Table 9 cannot be recomputed from this
-  repository.
-
-## Reproducibility note
-
-A seed reproduces a run only on the same GPU model: the GPU random generator gives
-different initial weights on different models.
-
-## License and citation
-
-Apache-2.0, see `LICENSE` and `NOTICE`. To cite, see `CITATION.cff`.
+Preprocessed corpus, model checkpoints, raw activation/gradient dumps,
+training-loss curves, or cloud credentials. The source corpus is OpenWebText.
+A seed reproduces a run only on the same GPU model. Public release must follow
+a final data/metadata review; the private source repository is not the public
+release.

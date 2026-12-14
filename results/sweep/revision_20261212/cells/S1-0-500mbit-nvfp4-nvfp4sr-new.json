@@ -1,0 +1,87 @@
+{
+  "id": "S1-0-500mbit-nvfp4-nvfp4sr-new",
+  "session": 1,
+  "delay_ms_per_host": 0,
+  "rate": "500mbit",
+  "forward": "nvfp4",
+  "backward": "nvfp4sr",
+  "image": "new",
+  "windows_ms": [
+    3168,
+    2896.9,
+    2859.5,
+    2861.4,
+    2863.4,
+    2878.5,
+    2879.9,
+    2864.5,
+    2865.1,
+    2865.3,
+    2882.5,
+    2865.4,
+    2882.2,
+    2865.4,
+    2865.8,
+    2866,
+    2884.9,
+    2866.3,
+    2867,
+    2885.5
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc tbf 8012: root refcnt 129 rate 500Mbit burst 262125b lat 50ms"
+    ],
+    "rank1": [
+      "qdisc tbf 8012: root refcnt 385 rate 500Mbit burst 262125b lat 50ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "b53c2116433945cb9e062f6527b8f16c8bd0c75d",
+    "rank1": "0e98b64fd10fad6d7bd5a7417096208205821117"
+  }
+}

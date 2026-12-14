@@ -1,0 +1,13 @@
+# Source git blob b19e4d26e1c3cc2b70d86201b03be7905cf7490b
+icmp_seq=1 ttl=64 time=0.397 ms
+icmp_seq=2 ttl=64 time=0.666 ms
+icmp_seq=3 ttl=64 time=0.642 ms
+icmp_seq=4 ttl=64 time=0.646 ms
+icmp_seq=5 ttl=64 time=0.827 ms
+icmp_seq=6 ttl=64 time=0.812 ms
+icmp_seq=7 ttl=64 time=0.800 ms
+icmp_seq=8 ttl=64 time=0.733 ms
+icmp_seq=9 ttl=64 time=0.682 ms
+icmp_seq=10 ttl=64 time=0.675 ms
+10 packets transmitted, 10 received, 0% packet loss, time 9230ms
+rtt min/avg/max/mdev = 0.397/0.688/0.827/0.117 ms

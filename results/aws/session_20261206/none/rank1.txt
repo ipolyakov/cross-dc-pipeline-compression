@@ -1,0 +1,1431 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 12.8.0
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+p2p compression patch: not applicable, keeping the copy already in the image
+boundary codec extension installed
+make: Entering directory '/SDP4Bit/megatron/core/datasets'
+g++ -O3 -Wall -shared -std=c++11 -fPIC -fdiagnostics-color -I/usr/include/python3.10 -I/usr/local/lib/python3.10/dist-packages/pybind11/include helpers.cpp -o helpers.cpython-310-x86_64-linux-gnu.so
+make: Leaving directory '/SDP4Bit/megatron/core/datasets'
+---- sample_scripts/accuracy/6_7B/baseline/train.sh (model=6.7B tp=8 recompute=selective seed=1234 CUDA_DEVICE_MAX_CONNECTIONS=1)
+#!/bin/bash
+
+NNODES=$SLURM_NNODES # number of nodes used for training
+GPUS_PER_NODE=$SLURM_GPUS_PER_NODE # number of gpus per node
+MASTER_PORT=6012
+WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
+NODE_RANK=$SLURM_NODEID
+
+VOCAB_FILE=/datasets/sdp4bit-openwebtext/vocab.json  # Path to vocab.json
+MERGE_FILE=/datasets/sdp4bit-openwebtext/merges.txt  # Path to merges.txt
+DATA_PATH=/datasets/sdp4bit-openwebtext/openwebtext_text_document  # Path to Pile Dedupulicated dataset
+TENSORBOARD_DIR=/experiments/sdp4bit/${EXPERIMENT_NAME}/tensorboard  # path to store tensorboard log
+WANDB_DIR=  # path to store wandb log
+
+# Distributed training args
+DISTRIBUTED_ARGS="
+    --nproc_per_node $GPUS_PER_NODE \
+    --nnodes $NNODES \
+    --node_rank $NODE_RANK \
+    --master_addr $MASTER_ADDR \
+    --master_port $MASTER_PORT \
+"
+
+# 6.7B Model
+MODEL_ARGS="
+    --num-layers 32 \
+    --hidden-size 4096 \
+    --num-attention-heads 32 \
+    --seq-length 2048 \
+    --max-position-embeddings 2048 --untie-embeddings-and-output-weights --sequence-parallel  --seed 1234 \
+"
+
+# learning rate, training type and other optimizer arguments
+OPTIMIZER_ARGS="
+    --lr 0.00012 \
+    --lr-decay-iters 200 \
+    --lr-decay-style cosine \
+    --min-lr 0.000012 \
+    --adam-beta1 0.9 \
+    --adam-beta2 0.95 \
+    --adam-eps 1e-08 \
+    --weight-decay .1 \
+    --lr-warmup-fraction 0.01 \
+    --clip-grad 1.0 \
+    --loss-scale 0 \
+    --loss-scale-window 1000 \
+    --hysteresis 2 \
+    --min-loss-scale 1 \
+    --bf16 \
+    --use-distributed-optimizer \
+"
+
+# Parallel size, global batch and others, (micro batch size depeneds on gpu memory)
+TRAINING_ARGS="
+    --tensor-model-parallel-size 8 \
+    --pipeline-model-parallel-size 2 \
+    --micro-batch-size 1 \
+    --global-batch-size 16 \
+    --train-iters 200 \
+"
+
+# Data path 
+DATA_ARGS="
+    --data-path $DATA_PATH \
+    --vocab-file $VOCAB_FILE \
+    --merge-file $MERGE_FILE \
+"
+
+OUTPUT_ARGS="
+    --log-interval 10 \
+    --timing-log-level 2 \
+    --save-interval 2502 \
+    --eval-interval 100000 \
+    --eval-iters 20 \
+    --log-timers-to-tensorboard \
+    --log-validation-ppl-to-tensorboard \
+    --log-throughput \
+    --tensorboard-dir ${TENSORBOARD_DIR} \
+    --tensorboard-log-interval 1 \
+     \
+     \
+    --wandb-exp-name 6_7B-baseline \
+"
+
+QUANTIZE_ARGS="
+    --no-async-tensor-model-parallel-allreduce \
+    --recompute-activations \
+    --recompute-granularity selective \
+     \
+"
+
+/download_dataset.sh
+torchrun $DISTRIBUTED_ARGS pretrain_gpt.py \
+    $MODEL_ARGS \
+    $TRAINING_ARGS \
+    $OPTIMIZER_ARGS \
+    $DATA_ARGS \
+    $OUTPUT_ARGS \
+    $QUANTIZE_ARGS \
+    --distributed-backend nccl \
+    --load /experiments/sdp4bit/${EXPERIMENT_NAME}/checkpoints \
+    --exit-duration-in-mins 2840----
+per-iter eval log patched
+weights_only=False patched in checkpointing.py
+weights_only=False patched in optimizer.py
+weights_only=False patched in distrib_optimizer.py
+Checking s3:
+2019-09-02 04:40:51 deception-detection
+2026-07-19 05:35:42 ipolyakov-llm-training
+2026-10-11 15:31:45 ipolyakov-llm-training-us-east-2
+2026-10-11 10:02:50 ipolyakov-llm-training-us-west-2
+2020-06-02 03:50:07 sagemaker-studio-edzvpu6hr9n
+W1206 16:14:40.837000 162 torch/distributed/run.py:803] 
+W1206 16:14:40.837000 162 torch/distributed/run.py:803] *****************************************
+W1206 16:14:40.837000 162 torch/distributed/run.py:803] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W1206 16:14:40.837000 162 torch/distributed/run.py:803] *****************************************
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:257: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:268: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:328: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  def forward(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:363: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+> setting tensorboard ...
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[rank8]:[W1206 16:15:09.689052731 ProcessGroupNCCL.cpp:5072] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+[rank8]:[W1206 16:15:14.248531474 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank9]:[W1206 16:15:14.248619925 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank10]:[W1206 16:15:14.248746337 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank11]:[W1206 16:15:14.248904539 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank13]:[W1206 16:15:14.248988999 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank12]:[W1206 16:15:14.248987629 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank14]:[W1206 16:15:14.249147841 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+[rank15]:[W1206 16:15:14.249266763 init.cpp:772] Warning: nvfuser is no longer supported in torch script, use _jit_set_nvfuser_enabled is deprecated and a no-op (function operator())
+ > number of parameters on (tensor, pipeline) model parallel rank (4, 1): 429326336
+ > number of parameters on (tensor, pipeline) model parallel rank (0, 1): 429326336
+ > number of parameters on (tensor, pipeline) model parallel rank (2, 1): 429326336
+ > number of parameters on (tensor, pipeline) model parallel rank (5, 1): 429326336
+ > number of parameters on (tensor, pipeline) model parallel rank (1, 1): 429326336
+ > number of parameters on (tensor, pipeline) model parallel rank (7, 1): 429326336
+ > number of parameters on (tensor, pipeline) model parallel rank (3, 1): 429326336
+INFO:megatron.core.distributed.grad_buffer:Number of buckets for gradient all-reduce / reduce-scatter: 1
+INFO:megatron.core.distributed.grad_buffer:Params for bucket 1 (429326336 elements):
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.output_layer.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.mlp.dense_4h_to_h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.6.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.final_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.1.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.self_attention.query_key_value.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.13.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.self_attention.dense.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.10.input_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.9.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.5.self_attention.dense.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.4.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.15.post_attention_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.14.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.12.mlp.dense_h_to_4h.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.11.input_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.7.post_attention_norm.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.2.mlp.dense_h_to_4h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.0.mlp.dense_4h_to_h.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.final_norm.bias
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.8.self_attention.query_key_value.weight
+INFO:megatron.core.distributed.grad_buffer:    module.language_model.encoder.layers.3.post_attention_norm.weight
+ > number of parameters on (tensor, pipeline) model parallel rank (6, 1): 429326336
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+(min, max) time across ranks (ms):
+    load-checkpoint ................................: (53.20, 53.28)
+(min, max) time across ranks (ms):
+    model-and-optimizer-setup ......................: (2367.87, 2430.84)
+    train/valid/test-data-iterators-setup ..........: (218.42, 346.07)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/layers.py:416: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  handle = torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/distributed/grad_buffer.py:128: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+[Rank 9] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0
+[Rank 8] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.32763671875 | reserved: 8240.0 | max reserved: 8240.0
+[Rank 10] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0
+[Rank 11] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0
+[Rank 12] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0[Rank 13] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0
+
+ iteration       10/     200 | consumed samples:          160 | elapsed time per iteration (ms): 6334.9 | throughput per GPU (TFLOP/s/GPU): 13.9 | learning rate: 1.196E-04 | global batch size:    16 | lm loss: 1.537008E+01 | loss scale: 1.0 | grad norm: 6.868 | number of skipped iterations:   0 | number of nan iterations:   0 |
+[Rank 14] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0
+[Rank 15] (after 10 iterations) memory (MB) | allocated: 7470.12841796875 | max allocated: 8147.29638671875 | reserved: 8240.0 | max reserved: 8240.0
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (5285.89, 5488.23)
+    forward-compute ................................: (954.41, 1444.13)
+    backward-compute ...............................: (975.39, 1468.09)
+    batch-generator ................................: (111.68, 620.06)
+    forward-recv ...................................: (561.26, 590.92)
+    forward-send ...................................: (158.85, 161.06)
+    backward-recv ..................................: (214.37, 223.40)
+    backward-send ..................................: (0.69, 0.76)
+    forward-send-backward-recv .....................: (2676.29, 2832.77)
+    backward-send-forward-recv .....................: (2276.92, 2438.84)
+    layernorm-grads-all-reduce .....................: (1.60, 14.68)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (26.12, 29.59)
+    params-all-gather ..............................: (3.34, 3.78)
+    optimizer-copy-to-main-grad ....................: (1.21, 1.70)
+    optimizer-clip-main-grad .......................: (59.65, 60.19)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (14.08, 17.03)
+    optimizer-copy-main-to-model-params ............: (2.30, 2.62)
+    optimizer ......................................: (403.93, 404.40)
+ iteration       20/     200 | consumed samples:          320 | elapsed time per iteration (ms): 5388.9 | throughput per GPU (TFLOP/s/GPU): 16.4 | learning rate: 1.178E-04 | global batch size:    16 | lm loss: 9.490993E+00 | loss scale: 1.0 | grad norm: 32.283 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4353.58, 4590.96)
+    forward-compute ................................: (646.33, 1295.78)
+    backward-compute ...............................: (857.69, 1584.03)
+    batch-generator ................................: (6.39, 569.46)
+    forward-recv ...................................: (134.01, 141.33)
+    forward-send ...................................: (0.72, 0.78)
+    backward-recv ..................................: (194.86, 221.65)
+    backward-send ..................................: (0.70, 0.77)
+    forward-send-backward-recv .....................: (2152.54, 2418.69)
+    backward-send-forward-recv .....................: (2053.54, 2192.68)
+    layernorm-grads-all-reduce .....................: (1.63, 2.41)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.20, 1.28)
+    params-all-gather ..............................: (3.30, 3.96)
+    optimizer-copy-to-main-grad ....................: (1.18, 1.62)
+    optimizer-clip-main-grad .......................: (56.36, 56.47)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.07, 5.45)
+    optimizer-copy-main-to-model-params ............: (2.27, 2.63)
+    optimizer ......................................: (388.88, 389.61)
+ iteration       30/     200 | consumed samples:          480 | elapsed time per iteration (ms): 5680.4 | throughput per GPU (TFLOP/s/GPU): 15.6 | learning rate: 1.148E-04 | global batch size:    16 | lm loss: 8.136021E+00 | loss scale: 1.0 | grad norm: 4.860 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4611.42, 4893.80)
+    forward-compute ................................: (644.54, 1342.70)
+    backward-compute ...............................: (864.15, 1832.23)
+    batch-generator ................................: (6.69, 729.11)
+    forward-recv ...................................: (156.57, 220.28)
+    forward-send ...................................: (0.72, 0.78)
+    backward-recv ..................................: (190.52, 251.71)
+    backward-send ..................................: (0.72, 0.75)
+    forward-send-backward-recv .....................: (2156.31, 2437.84)
+    backward-send-forward-recv .....................: (2225.64, 2427.69)
+    layernorm-grads-all-reduce .....................: (1.56, 2.47)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.20, 1.26)
+    params-all-gather ..............................: (3.28, 3.82)
+    optimizer-copy-to-main-grad ....................: (1.16, 1.53)
+    optimizer-clip-main-grad .......................: (56.33, 56.42)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.49)
+    optimizer-copy-main-to-model-params ............: (2.29, 2.61)
+    optimizer ......................................: (388.47, 389.04)
+ iteration       40/     200 | consumed samples:          640 | elapsed time per iteration (ms): 5346.2 | throughput per GPU (TFLOP/s/GPU): 16.5 | learning rate: 1.105E-04 | global batch size:    16 | lm loss: 7.766445E+00 | loss scale: 1.0 | grad norm: 2.732 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4341.10, 4549.55)
+    forward-compute ................................: (636.05, 1318.43)
+    backward-compute ...............................: (860.61, 1477.53)
+    batch-generator ................................: (5.95, 632.34)
+    forward-recv ...................................: (145.41, 157.32)
+    forward-send ...................................: (0.71, 0.78)
+    backward-recv ..................................: (129.39, 138.28)
+    backward-send ..................................: (0.71, 0.77)
+    forward-send-backward-recv .....................: (2288.78, 2430.21)
+    backward-send-forward-recv .....................: (2004.63, 2262.16)
+    layernorm-grads-all-reduce .....................: (1.54, 2.37)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.20, 1.26)
+    params-all-gather ..............................: (3.23, 3.70)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.60)
+    optimizer-clip-main-grad .......................: (56.41, 56.52)
+    optimizer-count-zeros ..........................: (0.02, 0.03)
+    optimizer-inner-step ...........................: (5.04, 5.54)
+    optimizer-copy-main-to-model-params ............: (2.23, 2.57)
+    optimizer ......................................: (388.72, 389.21)
+ iteration       50/     200 | consumed samples:          800 | elapsed time per iteration (ms): 5473.4 | throughput per GPU (TFLOP/s/GPU): 16.1 | learning rate: 1.051E-04 | global batch size:    16 | lm loss: 7.649503E+00 | loss scale: 1.0 | grad norm: 1.670 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4450.19, 4677.03)
+    forward-compute ................................: (683.84, 1289.88)
+    backward-compute ...............................: (860.60, 1593.50)
+    batch-generator ................................: (6.17, 674.39)
+    forward-recv ...................................: (145.47, 161.39)
+    forward-send ...................................: (0.72, 0.77)
+    backward-recv ..................................: (220.71, 251.17)
+    backward-send ..................................: (0.71, 0.76)
+    forward-send-backward-recv .....................: (2139.18, 2352.49)
+    backward-send-forward-recv .....................: (2141.26, 2334.18)
+    layernorm-grads-all-reduce .....................: (1.52, 2.04)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.19, 1.24)
+    params-all-gather ..............................: (3.26, 3.78)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.61)
+    optimizer-clip-main-grad .......................: (56.35, 56.44)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.33)
+    optimizer-copy-main-to-model-params ............: (2.25, 2.68)
+    optimizer ......................................: (388.39, 388.89)
+ iteration       60/     200 | consumed samples:          960 | elapsed time per iteration (ms): 5532.7 | throughput per GPU (TFLOP/s/GPU): 16.0 | learning rate: 9.870E-05 | global batch size:    16 | lm loss: 7.602750E+00 | loss scale: 1.0 | grad norm: 1.145 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4486.42, 4736.36)
+    forward-compute ................................: (607.59, 1446.69)
+    backward-compute ...............................: (859.81, 1509.02)
+    batch-generator ................................: (5.75, 630.79)
+    forward-recv ...................................: (146.66, 271.81)
+    forward-send ...................................: (0.73, 0.78)
+    backward-recv ..................................: (168.88, 212.32)
+    backward-send ..................................: (0.71, 0.78)
+    forward-send-backward-recv .....................: (2441.39, 2601.14)
+    backward-send-forward-recv .....................: (1952.57, 2140.63)
+    layernorm-grads-all-reduce .....................: (1.51, 1.96)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.20, 1.24)
+    params-all-gather ..............................: (3.24, 3.62)
+    optimizer-copy-to-main-grad ....................: (1.14, 1.32)
+    optimizer-clip-main-grad .......................: (56.21, 56.29)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.21)
+    optimizer-copy-main-to-model-params ............: (2.24, 2.59)
+    optimizer ......................................: (388.29, 388.69)
+ iteration       70/     200 | consumed samples:         1120 | elapsed time per iteration (ms): 5288.7 | throughput per GPU (TFLOP/s/GPU): 16.7 | learning rate: 9.150E-05 | global batch size:    16 | lm loss: 7.580993E+00 | loss scale: 1.0 | grad norm: 1.494 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4277.43, 4497.18)
+    forward-compute ................................: (621.64, 1194.29)
+    backward-compute ...............................: (863.90, 1610.59)
+    batch-generator ................................: (6.36, 381.82)
+    forward-recv ...................................: (133.60, 148.96)
+    forward-send ...................................: (0.72, 0.77)
+    backward-recv ..................................: (126.74, 153.18)
+    backward-send ..................................: (0.71, 0.78)
+    forward-send-backward-recv .....................: (2126.40, 2432.91)
+    backward-send-forward-recv .....................: (2075.25, 2216.58)
+    layernorm-grads-all-reduce .....................: (1.47, 1.98)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.19, 1.25)
+    params-all-gather ..............................: (3.33, 3.66)
+    optimizer-copy-to-main-grad ....................: (1.19, 1.39)
+    optimizer-clip-main-grad .......................: (56.27, 56.48)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.25)
+    optimizer-copy-main-to-model-params ............: (2.23, 2.60)
+    optimizer ......................................: (388.70, 389.06)
+ iteration       80/     200 | consumed samples:         1280 | elapsed time per iteration (ms): 5385.8 | throughput per GPU (TFLOP/s/GPU): 16.4 | learning rate: 8.366E-05 | global batch size:    16 | lm loss: 7.405996E+00 | loss scale: 1.0 | grad norm: 1.402 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4336.29, 4589.66)
+    forward-compute ................................: (609.22, 1189.58)
+    backward-compute ...............................: (868.09, 1587.92)
+    batch-generator ................................: (5.66, 576.74)
+    forward-recv ...................................: (151.34, 167.68)
+    forward-send ...................................: (0.72, 0.76)
+    backward-recv ..................................: (192.79, 223.62)
+    backward-send ..................................: (0.68, 0.76)
+    forward-send-backward-recv .....................: (2184.95, 2384.05)
+    backward-send-forward-recv .....................: (2117.23, 2235.18)
+    layernorm-grads-all-reduce .....................: (1.52, 2.22)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.20, 1.24)
+    params-all-gather ..............................: (3.21, 3.68)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.37)
+    optimizer-clip-main-grad .......................: (56.23, 56.32)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.02, 5.26)
+    optimizer-copy-main-to-model-params ............: (2.23, 2.55)
+    optimizer ......................................: (388.36, 388.84)
+ iteration       90/     200 | consumed samples:         1440 | elapsed time per iteration (ms): 5483.6 | throughput per GPU (TFLOP/s/GPU): 16.1 | learning rate: 7.538E-05 | global batch size:    16 | lm loss: 7.436350E+00 | loss scale: 1.0 | grad norm: 1.309 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4448.79, 4687.15)
+    forward-compute ................................: (648.50, 1159.66)
+    backward-compute ...............................: (856.74, 1710.80)
+    batch-generator ................................: (6.32, 478.31)
+    forward-recv ...................................: (122.11, 147.07)
+    forward-send ...................................: (0.70, 0.77)
+    backward-recv ..................................: (105.95, 134.36)
+    backward-send ..................................: (0.70, 0.77)
+    forward-send-backward-recv .....................: (2205.13, 2505.87)
+    backward-send-forward-recv .....................: (2292.39, 2425.91)
+    layernorm-grads-all-reduce .....................: (1.60, 2.37)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.20, 1.24)
+    params-all-gather ..............................: (3.29, 3.68)
+    optimizer-copy-to-main-grad ....................: (1.21, 1.41)
+    optimizer-clip-main-grad .......................: (56.31, 56.37)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.03, 5.26)
+    optimizer-copy-main-to-model-params ............: (2.28, 2.52)
+    optimizer ......................................: (388.83, 389.25)
+ iteration      100/     200 | consumed samples:         1600 | elapsed time per iteration (ms): 5180.1 | throughput per GPU (TFLOP/s/GPU): 17.1 | learning rate: 6.686E-05 | global batch size:    16 | lm loss: 7.357184E+00 | loss scale: 1.0 | grad norm: 1.991 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4160.45, 4384.21)
+    forward-compute ................................: (645.81, 1230.25)
+    backward-compute ...............................: (860.08, 1403.20)
+    batch-generator ................................: (5.91, 563.77)
+    forward-recv ...................................: (126.80, 141.36)
+    forward-send ...................................: (0.70, 0.79)
+    backward-recv ..................................: (93.30, 124.64)
+    backward-send ..................................: (0.72, 0.75)
+    forward-send-backward-recv .....................: (2205.36, 2324.33)
+    backward-send-forward-recv .....................: (1933.12, 2113.50)
+    layernorm-grads-all-reduce .....................: (1.52, 2.11)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.25)
+    params-all-gather ..............................: (3.25, 3.64)
+    optimizer-copy-to-main-grad ....................: (1.14, 1.37)
+    optimizer-clip-main-grad .......................: (56.19, 56.27)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.31)
+    optimizer-copy-main-to-model-params ............: (2.25, 2.54)
+    optimizer ......................................: (388.26, 388.66)
+ iteration      110/     200 | consumed samples:         1760 | elapsed time per iteration (ms): 4883.9 | throughput per GPU (TFLOP/s/GPU): 18.1 | learning rate: 5.831E-05 | global batch size:    16 | lm loss: 7.230809E+00 | loss scale: 1.0 | grad norm: 1.432 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (3894.90, 4092.92)
+    forward-compute ................................: (608.92, 985.00)
+    backward-compute ...............................: (864.46, 1189.05)
+    batch-generator ................................: (5.74, 370.40)
+    forward-recv ...................................: (151.57, 156.79)
+    forward-send ...................................: (0.70, 0.77)
+    backward-recv ..................................: (135.45, 145.45)
+    backward-send ..................................: (0.71, 0.76)
+    forward-send-backward-recv .....................: (2121.49, 2238.54)
+    backward-send-forward-recv .....................: (1882.07, 1943.08)
+    layernorm-grads-all-reduce .....................: (1.52, 2.09)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.20, 1.24)
+    params-all-gather ..............................: (3.29, 3.58)
+    optimizer-copy-to-main-grad ....................: (1.16, 1.34)
+    optimizer-clip-main-grad .......................: (56.30, 56.38)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.31)
+    optimizer-copy-main-to-model-params ............: (2.26, 2.50)
+    optimizer ......................................: (388.23, 388.57)
+ iteration      120/     200 | consumed samples:         1920 | elapsed time per iteration (ms): 5612.0 | throughput per GPU (TFLOP/s/GPU): 15.7 | learning rate: 4.997E-05 | global batch size:    16 | lm loss: 7.189579E+00 | loss scale: 1.0 | grad norm: 2.393 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4528.58, 4815.88)
+    forward-compute ................................: (606.81, 1239.65)
+    backward-compute ...............................: (857.27, 1597.09)
+    batch-generator ................................: (5.56, 467.03)
+    forward-recv ...................................: (159.34, 230.80)
+    forward-send ...................................: (0.70, 0.76)
+    backward-recv ..................................: (217.50, 251.97)
+    backward-send ..................................: (0.68, 0.75)
+    forward-send-backward-recv .....................: (2383.09, 2522.86)
+    backward-send-forward-recv .....................: (2251.25, 2371.15)
+    layernorm-grads-all-reduce .....................: (1.55, 2.05)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.20, 1.24)
+    params-all-gather ..............................: (3.33, 3.74)
+    optimizer-copy-to-main-grad ....................: (1.17, 1.36)
+    optimizer-clip-main-grad .......................: (56.20, 56.27)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.19)
+    optimizer-copy-main-to-model-params ............: (2.31, 2.76)
+    optimizer ......................................: (388.42, 388.82)
+ iteration      130/     200 | consumed samples:         2080 | elapsed time per iteration (ms): 5671.2 | throughput per GPU (TFLOP/s/GPU): 15.6 | learning rate: 4.202E-05 | global batch size:    16 | lm loss: 7.138896E+00 | loss scale: 1.0 | grad norm: 1.771 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4605.40, 4869.45)
+    forward-compute ................................: (603.18, 1306.34)
+    backward-compute ...............................: (856.99, 1878.87)
+    batch-generator ................................: (5.97, 643.20)
+    forward-recv ...................................: (154.02, 186.83)
+    forward-send ...................................: (0.71, 0.77)
+    backward-recv ..................................: (127.48, 150.50)
+    backward-send ..................................: (0.71, 0.77)
+    forward-send-backward-recv .....................: (2244.75, 2517.45)
+    backward-send-forward-recv .....................: (2276.52, 2433.45)
+    layernorm-grads-all-reduce .....................: (1.56, 2.04)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.24)
+    params-all-gather ..............................: (3.23, 3.65)
+    optimizer-copy-to-main-grad ....................: (1.14, 1.33)
+    optimizer-clip-main-grad .......................: (56.30, 56.43)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.05, 5.23)
+    optimizer-copy-main-to-model-params ............: (2.26, 2.61)
+    optimizer ......................................: (388.35, 388.79)
+ iteration      140/     200 | consumed samples:         2240 | elapsed time per iteration (ms): 5162.5 | throughput per GPU (TFLOP/s/GPU): 17.1 | learning rate: 3.468E-05 | global batch size:    16 | lm loss: 7.065453E+00 | loss scale: 1.0 | grad norm: 1.323 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4126.08, 4366.00)
+    forward-compute ................................: (640.99, 1039.51)
+    backward-compute ...............................: (857.37, 1322.11)
+    batch-generator ................................: (5.92, 424.63)
+    forward-recv ...................................: (129.90, 139.47)
+    forward-send ...................................: (0.70, 0.79)
+    backward-recv ..................................: (209.72, 229.86)
+    backward-send ..................................: (0.69, 0.79)
+    forward-send-backward-recv .....................: (2156.96, 2291.39)
+    backward-send-forward-recv .....................: (2080.93, 2277.87)
+    layernorm-grads-all-reduce .....................: (1.63, 2.11)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.20, 1.23)
+    params-all-gather ..............................: (3.33, 3.57)
+    optimizer-copy-to-main-grad ....................: (1.14, 1.32)
+    optimizer-clip-main-grad .......................: (56.18, 56.27)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.05, 5.21)
+    optimizer-copy-main-to-model-params ............: (2.25, 2.52)
+    optimizer ......................................: (388.69, 388.94)
+ iteration      150/     200 | consumed samples:         2400 | elapsed time per iteration (ms): 5781.5 | throughput per GPU (TFLOP/s/GPU): 15.3 | learning rate: 2.812E-05 | global batch size:    16 | lm loss: 7.043591E+00 | loss scale: 1.0 | grad norm: 1.335 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4766.39, 4980.23)
+    forward-compute ................................: (638.27, 1538.55)
+    backward-compute ...............................: (854.65, 1629.61)
+    batch-generator ................................: (5.66, 806.72)
+    forward-recv ...................................: (151.10, 267.95)
+    forward-send ...................................: (0.71, 0.77)
+    backward-recv ..................................: (189.25, 203.57)
+    backward-send ..................................: (0.71, 0.76)
+    forward-send-backward-recv .....................: (2514.61, 2852.59)
+    backward-send-forward-recv .....................: (2211.92, 2463.65)
+    layernorm-grads-all-reduce .....................: (1.50, 2.00)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.24)
+    params-all-gather ..............................: (3.28, 3.59)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.33)
+    optimizer-clip-main-grad .......................: (56.29, 56.36)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.05, 5.20)
+    optimizer-copy-main-to-model-params ............: (2.25, 2.60)
+    optimizer ......................................: (388.34, 388.64)
+ iteration      160/     200 | consumed samples:         2560 | elapsed time per iteration (ms): 5512.2 | throughput per GPU (TFLOP/s/GPU): 16.0 | learning rate: 2.252E-05 | global batch size:    16 | lm loss: 6.991946E+00 | loss scale: 1.0 | grad norm: 1.061 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4426.25, 4721.58)
+    forward-compute ................................: (604.44, 1254.41)
+    backward-compute ...............................: (855.17, 1513.35)
+    batch-generator ................................: (5.70, 492.66)
+    forward-recv ...................................: (151.09, 225.20)
+    forward-send ...................................: (0.70, 0.80)
+    backward-recv ..................................: (168.27, 245.08)
+    backward-send ..................................: (0.72, 0.76)
+    forward-send-backward-recv .....................: (2390.85, 2515.62)
+    backward-send-forward-recv .....................: (2117.72, 2271.54)
+    layernorm-grads-all-reduce .....................: (1.56, 2.04)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.24)
+    params-all-gather ..............................: (3.25, 3.67)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.32)
+    optimizer-clip-main-grad .......................: (55.96, 56.04)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.03, 5.19)
+    optimizer-copy-main-to-model-params ............: (2.24, 2.66)
+    optimizer ......................................: (388.14, 388.55)
+ iteration      170/     200 | consumed samples:         2720 | elapsed time per iteration (ms): 5636.5 | throughput per GPU (TFLOP/s/GPU): 15.7 | learning rate: 1.800E-05 | global batch size:    16 | lm loss: 7.027708E+00 | loss scale: 1.0 | grad norm: 1.291 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4626.33, 4830.61)
+    forward-compute ................................: (605.64, 1378.72)
+    backward-compute ...............................: (855.95, 1596.54)
+    batch-generator ................................: (5.60, 649.99)
+    forward-recv ...................................: (136.90, 155.13)
+    forward-send ...................................: (0.71, 0.77)
+    backward-recv ..................................: (239.50, 244.50)
+    backward-send ..................................: (0.70, 0.75)
+    forward-send-backward-recv .....................: (2378.04, 2664.26)
+    backward-send-forward-recv .....................: (2243.51, 2483.77)
+    layernorm-grads-all-reduce .....................: (1.51, 1.96)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.20, 1.23)
+    params-all-gather ..............................: (3.24, 3.62)
+    optimizer-copy-to-main-grad ....................: (1.17, 1.30)
+    optimizer-clip-main-grad .......................: (55.99, 56.06)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.18)
+    optimizer-copy-main-to-model-params ............: (2.22, 2.68)
+    optimizer ......................................: (387.92, 388.34)
+ iteration      180/     200 | consumed samples:         2880 | elapsed time per iteration (ms): 5189.1 | throughput per GPU (TFLOP/s/GPU): 17.0 | learning rate: 1.470E-05 | global batch size:    16 | lm loss: 6.897046E+00 | loss scale: 1.0 | grad norm: 0.888 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4144.47, 4393.41)
+    forward-compute ................................: (605.36, 1120.49)
+    backward-compute ...............................: (866.82, 1434.94)
+    batch-generator ................................: (5.76, 447.41)
+    forward-recv ...................................: (128.62, 141.78)
+    forward-send ...................................: (0.70, 0.78)
+    backward-recv ..................................: (169.31, 204.48)
+    backward-send ..................................: (0.70, 0.79)
+    forward-send-backward-recv .....................: (2151.59, 2345.72)
+    backward-send-forward-recv .....................: (2015.82, 2122.73)
+    layernorm-grads-all-reduce .....................: (1.46, 1.94)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.23)
+    params-all-gather ..............................: (3.22, 3.66)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.30)
+    optimizer-clip-main-grad .......................: (55.90, 55.98)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.03, 5.19)
+    optimizer-copy-main-to-model-params ............: (2.24, 2.72)
+    optimizer ......................................: (388.18, 388.61)
+ iteration      190/     200 | consumed samples:         3040 | elapsed time per iteration (ms): 5548.0 | throughput per GPU (TFLOP/s/GPU): 15.9 | learning rate: 1.268E-05 | global batch size:    16 | lm loss: 6.952039E+00 | loss scale: 1.0 | grad norm: 0.970 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4513.56, 4753.59)
+    forward-compute ................................: (640.17, 1341.66)
+    backward-compute ...............................: (861.78, 1705.04)
+    batch-generator ................................: (6.09, 634.83)
+    forward-recv ...................................: (127.31, 147.12)
+    forward-send ...................................: (0.71, 0.76)
+    backward-recv ..................................: (167.78, 190.74)
+    backward-send ..................................: (0.68, 0.79)
+    forward-send-backward-recv .....................: (2227.83, 2447.26)
+    backward-send-forward-recv .....................: (2169.17, 2433.36)
+    layernorm-grads-all-reduce .....................: (1.46, 1.99)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.23)
+    params-all-gather ..............................: (3.21, 3.58)
+    optimizer-copy-to-main-grad ....................: (1.15, 1.34)
+    optimizer-clip-main-grad .......................: (55.46, 55.53)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.03, 5.18)
+    optimizer-copy-main-to-model-params ............: (2.25, 2.44)
+    optimizer ......................................: (387.20, 387.56)
+ iteration      200/     200 | consumed samples:         3200 | elapsed time per iteration (ms): 5325.8 | throughput per GPU (TFLOP/s/GPU): 16.6 | learning rate: 1.200E-05 | global batch size:    16 | lm loss: 6.965932E+00 | loss scale: 1.0 | grad norm: 0.924 | number of skipped iterations:   0 | number of nan iterations:   0 |
+(min, max) time across ranks (ms):
+    forward-backward ...............................: (4293.43, 4535.58)
+    forward-compute ................................: (645.04, 1084.94)
+    backward-compute ...............................: (861.73, 1543.81)
+    batch-generator ................................: (6.02, 467.60)
+    forward-recv ...................................: (172.21, 182.59)
+    forward-send ...................................: (0.72, 0.76)
+    backward-recv ..................................: (111.66, 147.22)
+    backward-send ..................................: (0.69, 0.77)
+    forward-send-backward-recv .....................: (2216.60, 2433.22)
+    backward-send-forward-recv .....................: (2162.59, 2271.61)
+    layernorm-grads-all-reduce .....................: (1.48, 1.95)
+    embedding-grads-all-reduce .....................: (0.05, 0.06)
+    all-grads-sync .................................: (1.19, 1.23)
+    params-all-gather ..............................: (3.25, 3.69)
+    optimizer-copy-to-main-grad ....................: (1.16, 1.32)
+    optimizer-clip-main-grad .......................: (55.52, 55.58)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.19)
+    optimizer-copy-main-to-model-params ............: (2.24, 2.61)
+    optimizer ......................................: (387.74, 388.25)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+/usr/local/lib/python3.10/dist-packages/torch/distributed/c10d_logger.py:81: FutureWarning: `torch.distributed._all_gather_base` is a private function and will be deprecated. Please use `torch.distributed.all_gather_into_tensor` instead.
+  return func(*args, **kwargs)
+/SDP4Bit/megatron/core/tensor_parallel/mappings.py:126: FutureWarning: `torch.distributed._reduce_scatter_base` is a private function and will be deprecated. Please use `torch.distributed.reduce_scatter_tensor` instead.
+  torch.distributed._reduce_scatter_base(
+EVAL_ITER 1 7.01598978EVAL_ITER 1 7.01598978EVAL_ITER 1 7.01598978
+EVAL_ITER 1 7.01598978
+EVAL_ITER 1 7.01598978
+EVAL_ITER 1 7.01598978
+
+
+EVAL_ITER 1 7.01598978
+EVAL_ITER 1 7.01598978
+EVAL_ITER 2 6.76440954EVAL_ITER 2 6.76440954
+EVAL_ITER 2 6.76440954
+EVAL_ITER 2 6.76440954
+
+EVAL_ITER 2 6.76440954
+EVAL_ITER 2 6.76440954
+EVAL_ITER 2 6.76440954
+EVAL_ITER 2 6.76440954
+EVAL_ITER 3 6.66917467
+EVAL_ITER 3 6.66917467
+EVAL_ITER 3 6.66917467
+EVAL_ITER 3 6.66917467EVAL_ITER 3 6.66917467
+
+EVAL_ITER 3 6.66917467
+EVAL_ITER 3 6.66917467
+EVAL_ITER 3 6.66917467
+EVAL_ITER 4 6.94321823EVAL_ITER 4 6.94321823
+
+EVAL_ITER 4 6.94321823EVAL_ITER 4 6.94321823EVAL_ITER 4 6.94321823
+
+
+EVAL_ITER 4 6.94321823
+EVAL_ITER 4 6.94321823
+EVAL_ITER 4 6.94321823
+EVAL_ITER 5 6.65512133EVAL_ITER 5 6.65512133EVAL_ITER 5 6.65512133EVAL_ITER 5 6.65512133
+
+
+
+EVAL_ITER 5 6.65512133
+EVAL_ITER 5 6.65512133
+EVAL_ITER 5 6.65512133
+EVAL_ITER 5 6.65512133
+EVAL_ITER 6 7.03715086
+EVAL_ITER 6 7.03715086
+EVAL_ITER 6 7.03715086EVAL_ITER 6 7.03715086
+EVAL_ITER 6 7.03715086
+
+EVAL_ITER 6 7.03715086
+EVAL_ITER 6 7.03715086
+EVAL_ITER 6 7.03715086
+EVAL_ITER 7 6.75713205EVAL_ITER 7 6.75713205
+
+EVAL_ITER 7 6.75713205EVAL_ITER 7 6.75713205EVAL_ITER 7 6.75713205EVAL_ITER 7 6.75713205
+
+EVAL_ITER 7 6.75713205
+
+
+EVAL_ITER 7 6.75713205
+EVAL_ITER 8 6.78390455EVAL_ITER 8 6.78390455EVAL_ITER 8 6.78390455
+EVAL_ITER 8 6.78390455
+
+
+EVAL_ITER 8 6.78390455EVAL_ITER 8 6.78390455
+
+EVAL_ITER 8 6.78390455
+EVAL_ITER 8 6.78390455
+EVAL_ITER 9 6.69667244
+EVAL_ITER 9 6.69667244EVAL_ITER 9 6.69667244
+EVAL_ITER 9 6.69667244
+
+EVAL_ITER 9 6.69667244
+EVAL_ITER 9 6.69667244
+EVAL_ITER 9 6.69667244
+EVAL_ITER 9 6.69667244
+EVAL_ITER 10 6.97931337EVAL_ITER 10 6.97931337EVAL_ITER 10 6.97931337
+
+
+EVAL_ITER 10 6.97931337
+EVAL_ITER 10 6.97931337
+EVAL_ITER 10 6.97931337
+EVAL_ITER 10 6.97931337
+EVAL_ITER 10 6.97931337
+EVAL_ITER 11 6.90772676
+EVAL_ITER 11 6.90772676EVAL_ITER 11 6.90772676EVAL_ITER 11 6.90772676EVAL_ITER 11 6.90772676
+
+
+
+EVAL_ITER 11 6.90772676
+EVAL_ITER 11 6.90772676
+EVAL_ITER 11 6.90772676
+EVAL_ITER 12 6.71334314EVAL_ITER 12 6.71334314EVAL_ITER 12 6.71334314EVAL_ITER 12 6.71334314
+
+EVAL_ITER 12 6.71334314
+
+
+EVAL_ITER 12 6.71334314
+EVAL_ITER 12 6.71334314
+EVAL_ITER 12 6.71334314
+EVAL_ITER 13 7.14595652
+EVAL_ITER 13 7.14595652EVAL_ITER 13 7.14595652
+
+EVAL_ITER 13 7.14595652
+EVAL_ITER 13 7.14595652
+EVAL_ITER 13 7.14595652
+EVAL_ITER 13 7.14595652EVAL_ITER 13 7.14595652
+
+EVAL_ITER 14 6.99305344
+EVAL_ITER 14 6.99305344
+EVAL_ITER 14 6.99305344
+EVAL_ITER 14 6.99305344
+EVAL_ITER 14 6.99305344EVAL_ITER 14 6.99305344
+
+EVAL_ITER 14 6.99305344
+EVAL_ITER 14 6.99305344
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 15 7.24245882
+EVAL_ITER 16 6.87180090EVAL_ITER 16 6.87180090
+
+EVAL_ITER 16 6.87180090
+EVAL_ITER 16 6.87180090
+EVAL_ITER 16 6.87180090
+EVAL_ITER 16 6.87180090
+EVAL_ITER 16 6.87180090
+EVAL_ITER 16 6.87180090
+EVAL_ITER 17 6.77989483EVAL_ITER 17 6.77989483
+
+EVAL_ITER 17 6.77989483EVAL_ITER 17 6.77989483
+
+EVAL_ITER 17 6.77989483
+EVAL_ITER 17 6.77989483
+EVAL_ITER 17 6.77989483
+EVAL_ITER 17 6.77989483
+EVAL_ITER 18 6.99297190EVAL_ITER 18 6.99297190EVAL_ITER 18 6.99297190
+
+
+EVAL_ITER 18 6.99297190EVAL_ITER 18 6.99297190
+
+EVAL_ITER 18 6.99297190
+EVAL_ITER 18 6.99297190
+EVAL_ITER 18 6.99297190
+EVAL_ITER 19 6.93340683EVAL_ITER 19 6.93340683EVAL_ITER 19 6.93340683EVAL_ITER 19 6.93340683
+
+
+
+EVAL_ITER 19 6.93340683
+EVAL_ITER 19 6.93340683
+EVAL_ITER 19 6.93340683
+EVAL_ITER 19 6.93340683
+EVAL_ITER 20 6.79897928EVAL_ITER 20 6.79897928EVAL_ITER 20 6.79897928
+
+
+EVAL_ITER 20 6.79897928EVAL_ITER 20 6.79897928EVAL_ITER 20 6.79897928EVAL_ITER 20 6.79897928
+
+
+
+EVAL_ITER 20 6.79897928
+(min, max) time across ranks (ms):
+    evaluate .......................................: (34005.11, 34005.46)
+-----------------------------------------------------------------------------------------------------------------
+ validation loss at iteration 200 on validation set | lm loss value: 6.884087E+00 | lm loss PPL: 9.766092E+02 | 
+-----------------------------------------------------------------------------------------------------------------
+EVAL_ITER 1 6.77253819EVAL_ITER 1 6.77253819EVAL_ITER 1 6.77253819EVAL_ITER 1 6.77253819
+
+EVAL_ITER 1 6.77253819
+
+
+EVAL_ITER 1 6.77253819
+EVAL_ITER 1 6.77253819
+EVAL_ITER 1 6.77253819
+EVAL_ITER 2 6.86574268
+EVAL_ITER 2 6.86574268EVAL_ITER 2 6.86574268
+
+EVAL_ITER 2 6.86574268
+EVAL_ITER 2 6.86574268
+EVAL_ITER 2 6.86574268
+EVAL_ITER 2 6.86574268EVAL_ITER 2 6.86574268
+
+EVAL_ITER 3 6.87326956EVAL_ITER 3 6.87326956EVAL_ITER 3 6.87326956
+
+
+EVAL_ITER 3 6.87326956
+EVAL_ITER 3 6.87326956
+EVAL_ITER 3 6.87326956
+EVAL_ITER 3 6.87326956
+EVAL_ITER 3 6.87326956
+EVAL_ITER 4 6.80601215EVAL_ITER 4 6.80601215
+
+EVAL_ITER 4 6.80601215EVAL_ITER 4 6.80601215EVAL_ITER 4 6.80601215
+
+
+EVAL_ITER 4 6.80601215
+EVAL_ITER 4 6.80601215
+EVAL_ITER 4 6.80601215
+EVAL_ITER 5 6.83096647EVAL_ITER 5 6.83096647
+EVAL_ITER 5 6.83096647
+
+EVAL_ITER 5 6.83096647
+EVAL_ITER 5 6.83096647EVAL_ITER 5 6.83096647
+
+EVAL_ITER 5 6.83096647
+EVAL_ITER 5 6.83096647
+EVAL_ITER 6 6.75373459EVAL_ITER 6 6.75373459EVAL_ITER 6 6.75373459
+
+
+EVAL_ITER 6 6.75373459EVAL_ITER 6 6.75373459
+
+EVAL_ITER 6 6.75373459
+EVAL_ITER 6 6.75373459
+EVAL_ITER 6 6.75373459
+EVAL_ITER 7 6.79391861EVAL_ITER 7 6.79391861
+EVAL_ITER 7 6.79391861
+
+EVAL_ITER 7 6.79391861EVAL_ITER 7 6.79391861EVAL_ITER 7 6.79391861
+
+
+EVAL_ITER 7 6.79391861
+EVAL_ITER 7 6.79391861
+EVAL_ITER 8 6.94440174
+EVAL_ITER 8 6.94440174EVAL_ITER 8 6.94440174
+
+EVAL_ITER 8 6.94440174
+EVAL_ITER 8 6.94440174
+EVAL_ITER 8 6.94440174
+EVAL_ITER 8 6.94440174
+EVAL_ITER 8 6.94440174
+EVAL_ITER 9 7.22522640EVAL_ITER 9 7.22522640
+
+EVAL_ITER 9 7.22522640EVAL_ITER 9 7.22522640
+
+EVAL_ITER 9 7.22522640
+EVAL_ITER 9 7.22522640
+EVAL_ITER 9 7.22522640
+EVAL_ITER 9 7.22522640
+EVAL_ITER 10 6.80883169EVAL_ITER 10 6.80883169EVAL_ITER 10 6.80883169EVAL_ITER 10 6.80883169
+
+
+
+EVAL_ITER 10 6.80883169
+EVAL_ITER 10 6.80883169
+EVAL_ITER 10 6.80883169
+EVAL_ITER 10 6.80883169
+EVAL_ITER 11 7.03001118
+EVAL_ITER 11 7.03001118EVAL_ITER 11 7.03001118
+EVAL_ITER 11 7.03001118EVAL_ITER 11 7.03001118
+
+
+EVAL_ITER 11 7.03001118
+EVAL_ITER 11 7.03001118
+EVAL_ITER 11 7.03001118
+EVAL_ITER 12 6.83718252EVAL_ITER 12 6.83718252EVAL_ITER 12 6.83718252
+
+
+EVAL_ITER 12 6.83718252EVAL_ITER 12 6.83718252
+
+EVAL_ITER 12 6.83718252
+EVAL_ITER 12 6.83718252
+EVAL_ITER 12 6.83718252
+EVAL_ITER 13 6.77806139
+EVAL_ITER 13 6.77806139EVAL_ITER 13 6.77806139
+
+EVAL_ITER 13 6.77806139
+EVAL_ITER 13 6.77806139
+EVAL_ITER 13 6.77806139
+EVAL_ITER 13 6.77806139
+EVAL_ITER 13 6.77806139
+EVAL_ITER 14 7.14064503EVAL_ITER 14 7.14064503
+
+EVAL_ITER 14 7.14064503EVAL_ITER 14 7.14064503
+
+EVAL_ITER 14 7.14064503
+EVAL_ITER 14 7.14064503
+EVAL_ITER 14 7.14064503
+EVAL_ITER 14 7.14064503
+EVAL_ITER 15 6.90747261
+EVAL_ITER 15 6.90747261
+EVAL_ITER 15 6.90747261
+EVAL_ITER 15 6.90747261EVAL_ITER 15 6.90747261
+
+EVAL_ITER 15 6.90747261
+EVAL_ITER 15 6.90747261
+EVAL_ITER 15 6.90747261
+EVAL_ITER 16 7.04695368EVAL_ITER 16 7.04695368
+EVAL_ITER 16 7.04695368
+
+EVAL_ITER 16 7.04695368EVAL_ITER 16 7.04695368
+
+EVAL_ITER 16 7.04695368
+EVAL_ITER 16 7.04695368
+EVAL_ITER 16 7.04695368
+EVAL_ITER 17 6.74631739
+EVAL_ITER 17 6.74631739EVAL_ITER 17 6.74631739
+
+EVAL_ITER 17 6.74631739
+EVAL_ITER 17 6.74631739
+EVAL_ITER 17 6.74631739
+EVAL_ITER 17 6.74631739
+EVAL_ITER 17 6.74631739
+EVAL_ITER 18 6.90256453EVAL_ITER 18 6.90256453
+
+EVAL_ITER 18 6.90256453
+EVAL_ITER 18 6.90256453
+EVAL_ITER 18 6.90256453
+EVAL_ITER 18 6.90256453
+EVAL_ITER 18 6.90256453
+EVAL_ITER 18 6.90256453
+EVAL_ITER 19 7.00165701EVAL_ITER 19 7.00165701
+
+EVAL_ITER 19 7.00165701
+EVAL_ITER 19 7.00165701
+EVAL_ITER 19 7.00165701
+EVAL_ITER 19 7.00165701
+EVAL_ITER 19 7.00165701EVAL_ITER 19 7.00165701
+
+EVAL_ITER 20 6.70865822
+EVAL_ITER 20 6.70865822
+EVAL_ITER 20 6.70865822EVAL_ITER 20 6.70865822
+
+EVAL_ITER 20 6.70865822EVAL_ITER 20 6.70865822
+
+EVAL_ITER 20 6.70865822EVAL_ITER 20 6.70865822
+
+(min, max) time across ranks (ms):
+    evaluate .......................................: (35290.58, 35291.06)
+-----------------------------------------------------------------------------------------------------------
+ validation loss at iteration 200 on test set | lm loss value: 6.888709E+00 | lm loss PPL: 9.811336E+02 | 
+-----------------------------------------------------------------------------------------------------------
+[rank9]:[W1206 16:34:46.261254677 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank10]:[W1206 16:34:46.330316436 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank15]:[W1206 16:34:46.331464829 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank12]:[W1206 16:34:46.353734027 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank8]:[W1206 16:34:46.609663458 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank11]:[W1206 16:34:46.636219064 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank14]:[W1206 16:34:46.646737472 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[rank13]:[W1206 16:34:46.689290066 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())

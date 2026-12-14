@@ -1,0 +1,15 @@
+# Source git blob c6994d42938dc3a3ec936958e442a158cdaa9d1e
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec  4.52 GBytes  38.8 Gbits/sec                  
+[  5]   1.00-2.00   sec  3.13 GBytes  26.9 Gbits/sec                  
+[  5]   2.00-3.00   sec  3.29 GBytes  28.3 Gbits/sec                  
+[  5]   3.00-4.00   sec  3.29 GBytes  28.3 Gbits/sec                  
+[  5]   4.00-5.00   sec  3.29 GBytes  28.3 Gbits/sec                  
+[  5]   5.00-6.00   sec  3.29 GBytes  28.3 Gbits/sec                  
+[  5]   6.00-7.00   sec  3.29 GBytes  28.3 Gbits/sec                  
+[  5]   7.00-8.00   sec  3.30 GBytes  28.3 Gbits/sec                  
+[  5]   8.00-9.00   sec  3.30 GBytes  28.3 Gbits/sec                  
+[  5]   9.00-10.00  sec  3.34 GBytes  28.7 Gbits/sec                  
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-10.03  sec  34.1 GBytes  29.2 Gbits/sec    1             sender
+[  5]   0.00-10.00  sec  34.1 GBytes  29.2 Gbits/sec                  receiver

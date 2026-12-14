@@ -1,0 +1,87 @@
+{
+  "id": "S2-0-500mbit-none-none",
+  "session": 2,
+  "delay_ms_per_host": 0,
+  "rate": "500mbit",
+  "forward": "none",
+  "backward": "none",
+  "image": "old",
+  "windows_ms": [
+    4163.9,
+    3869.4,
+    3833.1,
+    3832,
+    3828.1,
+    3849,
+    3849.1,
+    3831.4,
+    3832.2,
+    3833.4,
+    3847.9,
+    3834,
+    3847.3,
+    3832.8,
+    3832.2,
+    3837.3,
+    3852.4,
+    3829.2,
+    3828.5,
+    3850.5
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc tbf 801a: root refcnt 129 rate 500Mbit burst 262125b lat 50ms"
+    ],
+    "rank1": [
+      "qdisc tbf 801a: root refcnt 385 rate 500Mbit burst 262125b lat 50ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "c1693a8d0f1c58772885b063981dca2c8be6dc47",
+    "rank1": "827f9764fe7a508e78c97d2a4aedf835d9c822a2"
+  }
+}

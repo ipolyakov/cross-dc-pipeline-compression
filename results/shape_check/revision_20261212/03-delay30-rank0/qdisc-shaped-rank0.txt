@@ -1,0 +1,2 @@
+# Source git blob ee60c305039fa3fa79118905a63c723771e87c23
+qdisc netem 1: root refcnt 129 limit 1000 delay 30ms

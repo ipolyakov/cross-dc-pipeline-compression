@@ -1,0 +1,90 @@
+{
+  "id": "S2-30-200mbit-nvfp4-nvfp4sr-new",
+  "session": 2,
+  "delay_ms_per_host": 30,
+  "rate": "200mbit",
+  "forward": "nvfp4",
+  "backward": "nvfp4sr",
+  "image": "new",
+  "windows_ms": [
+    5349.1,
+    4941.6,
+    4920.1,
+    4915.8,
+    4904.4,
+    4920.4,
+    4923.4,
+    4911.2,
+    4903.5,
+    4909.1,
+    4926.9,
+    4917.4,
+    4898.3,
+    4920.0,
+    4910.5,
+    4900.7,
+    4932.6,
+    4919.1,
+    4915.4,
+    4932.5
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc netem 1: root refcnt 129 limit 1000 delay 30ms",
+      "qdisc tbf 10: parent 1:1 rate 200Mbit burst 262125b lat 50ms"
+    ],
+    "rank1": [
+      "qdisc netem 1: root refcnt 385 limit 1000 delay 30ms",
+      "qdisc tbf 10: parent 1:1 rate 200Mbit burst 262125b lat 50ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "54634c4a0b8cf2dd9d207c6867c0504960efabe9",
+    "rank1": "9368536331549be9d9d86bd62c01fdab71a85367"
+  },
+  "source_output_git_blob": "deb35a3483743cec7261ee2ba5ebe162664559bc"
+}

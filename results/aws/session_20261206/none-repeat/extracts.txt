@@ -1,0 +1,62 @@
+run=none-repeat
+source=pp_logs/wan-200-tuned-none-repeat-20261206-155017-3145/rank1.txt
+iteration 200 (verbatim):
+ iteration      200/     200 | consumed samples:         3200 | elapsed time per iteration (ms): 5286.8 | throughput per GPU (TFLOP/s/GPU): 16.7 | learning rate: 1.200E-05 | global batch size:    16 | lm loss: 6.965932E+00 | loss scale: 1.0 | grad norm: 0.924 | number of skipped iterations:   0 | number of nan iterations:   0 |
+rows with nonzero skipped or nan: 0
+step lm_loss grad_norm
+10 1.537008E+01 6.868
+20 9.490993E+00 32.283
+30 8.136021E+00 4.860
+40 7.766445E+00 2.732
+50 7.649503E+00 1.670
+60 7.602750E+00 1.145
+70 7.580993E+00 1.494
+80 7.405996E+00 1.402
+90 7.436350E+00 1.309
+100 7.357184E+00 1.991
+110 7.230809E+00 1.432
+120 7.189579E+00 2.393
+130 7.138896E+00 1.771
+140 7.065453E+00 1.323
+150 7.043591E+00 1.335
+160 6.991946E+00 1.061
+170 7.027708E+00 1.291
+180 6.897046E+00 0.888
+190 6.952039E+00 0.970
+200 6.965932E+00 0.924
+grad_norm step20: 32.283
+max grad_norm step>60: 2.393
+max grad_norm step>=60: 2.393
+final evaluation (verbatim):
+ validation loss at iteration 200 on validation set | lm loss value: 6.884087E+00 | lm loss PPL: 9.766092E+02 | 
+ validation loss at iteration 200 on test set | lm loss value: 6.888709E+00 | lm loss PPL: 9.811336E+02 | 
+timers after iteration 200 (verbatim; min,max across ranks, ms):
+    forward-backward ...............................: (4225.15, 4490.83)
+    forward-compute ................................: (634.07, 1158.86)
+    backward-compute ...............................: (875.21, 1372.89)
+    batch-generator ................................: (6.06, 530.93)
+    forward-recv ...................................: (209.13, 223.50)
+    forward-send ...................................: (0.71, 0.76)
+    backward-recv ..................................: (110.20, 171.11)
+    backward-send ..................................: (0.66, 0.78)
+    forward-send-backward-recv .....................: (2348.97, 2480.16)
+    backward-send-forward-recv .....................: (1966.77, 2095.08)
+    layernorm-grads-all-reduce .....................: (1.49, 2.17)
+    embedding-grads-all-reduce .....................: (0.05, 0.08)
+    all-grads-sync .................................: (1.19, 1.22)
+    params-all-gather ..............................: (3.17, 3.67)
+    optimizer-copy-to-main-grad ....................: (1.17, 1.49)
+    optimizer-clip-main-grad .......................: (55.58, 55.64)
+    optimizer-count-zeros ..........................: (0.02, 0.02)
+    optimizer-inner-step ...........................: (5.04, 5.18)
+    optimizer-copy-main-to-model-params ............: (2.25, 2.53)
+    optimizer ......................................: (387.83, 388.32)
+TP-specific collective timers: not found in final timer block; layernorm-grads-all-reduce is TP-related, embedding and DP optimizer collectives not equivalent to TP collectives.
+config:
+region0=us-east-2
+region1=us-west-2
+forward=none
+backward=none
+tcp_profile=bbr-128MiB
+tcp_snapshot=after_run
+instance type: not in env/config; MTU: not in exported env/config; launcher default 1380 is not a measurement.

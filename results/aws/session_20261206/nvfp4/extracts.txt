@@ -1,0 +1,62 @@
+run=nvfp4
+source=pp_logs/wan-200-tuned-nvfp4-20261206-155017-3145/rank1.txt
+iteration 200 (verbatim):
+ iteration      200/     200 | consumed samples:         3200 | elapsed time per iteration (ms): 3930.4 | throughput per GPU (TFLOP/s/GPU): 22.5 | learning rate: 1.200E-05 | global batch size:    16 | lm loss: 7.093732E+00 | loss scale: 1.0 | grad norm: 0.981 | number of skipped iterations:   0 | number of nan iterations:   0 |
+rows with nonzero skipped or nan: 0
+step lm_loss grad_norm
+10 1.538440E+01 6.955
+20 9.510844E+00 30.592
+30 8.137274E+00 5.337
+40 7.775245E+00 2.808
+50 7.650865E+00 1.635
+60 7.606306E+00 1.109
+70 7.596592E+00 1.776
+80 7.436475E+00 1.251
+90 7.479052E+00 1.420
+100 7.418188E+00 1.258
+110 7.307657E+00 1.361
+120 7.272726E+00 1.222
+130 7.235751E+00 1.373
+140 7.167797E+00 1.165
+150 7.151064E+00 1.341
+160 7.105656E+00 1.082
+170 7.143860E+00 0.981
+180 7.016016E+00 0.894
+190 7.076631E+00 0.765
+200 7.093732E+00 0.981
+grad_norm step20: 30.592
+max grad_norm step>60: 1.776
+max grad_norm step>=60: 1.776
+final evaluation (verbatim):
+ validation loss at iteration 200 on validation set | lm loss value: 7.024372E+00 | lm loss PPL: 1.123688E+03 | 
+ validation loss at iteration 200 on test set | lm loss value: 7.028903E+00 | lm loss PPL: 1.128792E+03 | 
+timers after iteration 200 (verbatim; min,max across ranks, ms):
+    forward-backward ...............................: (2944.84, 3140.79)
+    forward-compute ................................: (653.42, 810.03)
+    backward-compute ...............................: (845.73, 1175.95)
+    batch-generator ................................: (5.99, 188.39)
+    forward-recv ...................................: (108.10, 134.73)
+    forward-send ...................................: (0.92, 1.17)
+    backward-recv ..................................: (46.48, 65.08)
+    backward-send ..................................: (0.89, 1.10)
+    forward-send-backward-recv .....................: (1232.32, 1393.32)
+    backward-send-forward-recv .....................: (1170.64, 1310.41)
+    layernorm-grads-all-reduce .....................: (1.46, 2.37)
+    embedding-grads-all-reduce .....................: (0.05, 0.07)
+    all-grads-sync .................................: (1.19, 1.24)
+    params-all-gather ..............................: (3.22, 3.81)
+    optimizer-copy-to-main-grad ....................: (1.16, 1.58)
+    optimizer-clip-main-grad .......................: (54.87, 54.93)
+    optimizer-count-zeros ..........................: (0.01, 0.02)
+    optimizer-inner-step ...........................: (5.02, 5.30)
+    optimizer-copy-main-to-model-params ............: (2.16, 2.62)
+    optimizer ......................................: (387.03, 387.65)
+TP-specific collective timers: not found in final timer block; layernorm-grads-all-reduce is TP-related, embedding and DP optimizer collectives not equivalent to TP collectives.
+config:
+region0=us-east-2
+region1=us-west-2
+forward=nvfp4
+backward=nvfp4
+tcp_profile=bbr-128MiB
+tcp_snapshot=after_run
+instance type: not in env/config; MTU: not in exported env/config; launcher default 1380 is not a measurement.

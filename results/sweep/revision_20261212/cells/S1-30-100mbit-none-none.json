@@ -1,0 +1,89 @@
+{
+  "id": "S1-30-100mbit-none-none",
+  "session": 1,
+  "delay_ms_per_host": 30,
+  "rate": "100mbit",
+  "forward": "none",
+  "backward": "none",
+  "image": "old",
+  "windows_ms": [
+    12422.7,
+    11974.4,
+    11983.3,
+    12071.4,
+    11956.3,
+    11999,
+    12101.6,
+    12069.9,
+    11990.7,
+    11920.6,
+    12005.5,
+    12031.6,
+    12045.5,
+    12017.2,
+    12023.5,
+    11974.1,
+    12028.8,
+    11999.1,
+    11880.7,
+    12013.5
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc netem 1: root refcnt 129 limit 1000 delay 30ms",
+      "qdisc tbf 10: parent 1:1 rate 100Mbit burst 256Kb lat 50ms"
+    ],
+    "rank1": [
+      "qdisc netem 1: root refcnt 385 limit 1000 delay 30ms",
+      "qdisc tbf 10: parent 1:1 rate 100Mbit burst 256Kb lat 50ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "c945b400a6bc1cf0faa027bf0e0f5dc72c34f6e7",
+    "rank1": "b2048acc1a4d70a5333e83f721c0c592b283a795"
+  }
+}

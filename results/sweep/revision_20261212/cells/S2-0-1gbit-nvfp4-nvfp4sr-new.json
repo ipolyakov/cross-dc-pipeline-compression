@@ -1,0 +1,87 @@
+{
+  "id": "S2-0-1gbit-nvfp4-nvfp4sr-new",
+  "session": 2,
+  "delay_ms_per_host": 0,
+  "rate": "1gbit",
+  "forward": "nvfp4",
+  "backward": "nvfp4sr",
+  "image": "new",
+  "windows_ms": [
+    3028.2,
+    2757.3,
+    2721.7,
+    2723,
+    2725.2,
+    2741.7,
+    2746.2,
+    2727.5,
+    2728.5,
+    2728.6,
+    2746,
+    2729.6,
+    2728.8,
+    2747.1,
+    2730.3,
+    2730,
+    2748.3,
+    2730.1,
+    2730.5,
+    2730.3
+  ],
+  "skipped": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "nan": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "qdisc": {
+    "rank0": [
+      "qdisc tbf 8026: root refcnt 129 rate 1Gbit burst 262125b lat 50ms"
+    ],
+    "rank1": [
+      "qdisc tbf 8026: root refcnt 385 rate 1Gbit burst 262125b lat 50ms"
+    ]
+  },
+  "source_git_blob": {
+    "rank0": "1887d9cf7c605839525a4e90c3ce568d863512da",
+    "rank1": "271eb8dd96528399bc93b5dcbc47f39ac241ef35"
+  }
+}

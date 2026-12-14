@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Full Table 5/6/7 style from sweep stdout."""
+"""Revision sweep tables by default; --legacy keeps the original output."""
+import sys
+from pathlib import Path
+if "--legacy" not in sys.argv and (Path(__file__).resolve().parents[1]/"results/sweep/revision_20261212").is_dir():
+    from revision_tables import main
+    main(["--sweep-only"]+sys.argv[1:])
+    sys.exit(0)
 import re, statistics
 from pathlib import Path
 

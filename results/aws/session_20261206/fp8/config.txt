@@ -1,0 +1,6 @@
+region0=us-east-2
+region1=us-west-2
+forward=fp8
+backward=fp8
+tcp_profile=bbr-128MiB
+tcp_snapshot=after_run

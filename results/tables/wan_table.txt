@@ -2,3 +2,12 @@
 wan-200-tuned-fp8-west.txt: median 4183.7 ms  (n=15)
 wan-200-tuned-none-west.txt: median 5325.3 ms  (n=15)
 wan-200-tuned-nvfp4-west.txt: median 3612.4 ms  (n=15)
+
+=== AWS session 20261206 (windows 6-20, n=15) ===
+run median_ms min_ms max_ms sd_ms speedup_vs_none speedup_vs_none_repeat
+int8 4421.8 3987.6 4784.5 248.9 1.240 1.305
+none 5483.6 4883.9 5781.5 240.6 1.000 1.052
+fp8 4188.3 3853.5 4639.9 232.8 1.309 1.377
+nvfp4 3740.9 3691.3 4066.2 134.0 1.466 1.542
+nvfp4sr 3757.0 3648.7 4183.5 148.1 1.460 1.536
+none-repeat 5768.9 5286.8 6287.6 295.4 0.951 1.000

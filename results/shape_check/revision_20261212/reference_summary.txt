@@ -1,0 +1,5 @@
+case asymmetric_ms historical_ms S1_ms
+01-100mbit-rank0 7384.3 7087.2 9242.1
+02-100mbit-rank1 7087.3 7087.2 9242.1
+03-delay30-rank0 3328.0 3331.1 4313.1
+04-200mbit-rank0 4281.5 4271.9 5804.6
