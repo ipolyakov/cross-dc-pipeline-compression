@@ -1,0 +1,8 @@
+target_from_nvfp4_step30000,3.3932423825263975
+
+run,first_step_ma1000_le_target,first_step_after_which_ma1000_never_exceeds_target
+baseline,25298,25377
+FP8,26005,26026
+INT8,25406,25631
+NVFP4,28668,30000
+NVFP4-SR,26607,26857

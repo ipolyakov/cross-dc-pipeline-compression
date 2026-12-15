@@ -1,0 +1,86 @@
+# Final reevaluation dataset evidence (sanitized exact excerpts)
+# Source paths refer to the private experiment archive; blob hashes identify original logs.
+
+# C0_rank0.txt (blob 1a798bbdee12b4450b3c85e49096356624af1fb1)
+eval_iters ...................................... 640
+global_batch_size ............................... 16
+split ........................................... 969, 30, 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset train indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 4277487
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset valid indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 132182
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset test indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 13202
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 3
+Evaluating on 10240 samples
+Evaluating on 10240 samples
+
+# L1-eval_rank0.txt (blob 6c2e3201a74d5e63a0e05b31b627e035b52f54b4)
+eval_iters ...................................... 640
+global_batch_size ............................... 16
+split ........................................... 969, 30, 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset train indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 4277487
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset valid indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 132182
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset test indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 13202
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 3
+Evaluating on 10240 samples
+Evaluating on 10240 samples
+
+# L2-eval_rank0.txt (blob f85a6776e5981e6cb7f50910a5936b0ed6c1f8d5)
+eval_iters ...................................... 640
+global_batch_size ............................... 16
+split ........................................... 969, 30, 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset train indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 4277487
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset valid indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 132182
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset test indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 13202
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 3
+Evaluating on 10240 samples
+Evaluating on 10240 samples
+
+# L3-eval_rank0.txt (blob 331d229f4733b14eeacef47e0c3a6582043640a9)
+eval_iters ...................................... 640
+global_batch_size ............................... 16
+split ........................................... 969, 30, 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset train indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 4277487
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 132182
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset test indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 13202
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 3
+Evaluating on 10240 samples
+Evaluating on 10240 samples
+
+# R4_rank0.txt (blob 2b6d360616a371eebd9fac209027d66ca88014d6)
+eval_iters ...................................... 640
+global_batch_size ............................... 16
+split ........................................... 969, 30, 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset train indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 4277487
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset valid indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 132182
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset test indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 13202
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 3
+Evaluating on 10240 samples
+Evaluating on 10240 samples
+
+# Historical 20-iteration sweep, baseline (blob b5b9caf94991e67398233d13e14456d08f8f57e0)
+INFO:megatron.core.datasets.gpt_dataset:Load the GPTDataset test indices
+INFO:megatron.core.datasets.gpt_dataset:> total number of samples: 4400
+INFO:megatron.core.datasets.gpt_dataset:> total number of epochs: 1
